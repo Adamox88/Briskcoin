@@ -45,6 +45,8 @@ jobs:
 
       - name: Build depends (x86_64-w64-mingw32)
         run: |
+          chmod +x depends/config.guess depends/config.sub depends/gen_id
+          sed -i 's/\r$//' depends/config.guess depends/config.sub depends/gen_id
           make -C depends HOST=x86_64-w64-mingw32 -j$(nproc)
 
       - name: Configure & Build Briskcoin Core (Win64)
@@ -103,6 +105,8 @@ jobs:
 
       - name: Build depends (x86_64-pc-linux-gnu)
         run: |
+          chmod +x depends/config.guess depends/config.sub depends/gen_id
+          sed -i 's/\r$//' depends/config.guess depends/config.sub depends/gen_id
           make -C depends HOST=x86_64-pc-linux-gnu -j$(nproc)
 
       - name: Configure & Build Briskcoin Core (Linux x64)
