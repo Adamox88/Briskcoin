@@ -1,0 +1,173 @@
+name: Build & Release Briskcoin Core
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag name (e.g. v2.0.1)'
+        required: true
+        default: 'v2.0.1'
+
+permissions:
+  contents: write
+
+jobs:
+  build-win64:
+    name: Build Windows x64 (Qt + Daemon)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install cross-compile toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            cmake curl make patch bison g++ pkgconf python3 xz-utils \
+            g++-mingw-w64-x86-64-posix zip
+          sudo update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-posix
+          sudo update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix
+
+      - name: Cache depends
+        uses: actions/cache@v4
+        with:
+          path: |
+            depends/sources
+            depends/built
+            depends/x86_64-w64-mingw32
+          key: depends-win64-${{ hashFiles('depends/**') }}
+          restore-keys: |
+            depends-win64-
+
+      - name: Build depends (x86_64-w64-mingw32)
+        run: |
+          make -C depends HOST=x86_64-w64-mingw32 -j$(nproc)
+
+      - name: Configure & Build Briskcoin Core (Win64)
+        run: |
+          cmake -B build \
+            --toolchain depends/x86_64-w64-mingw32/toolchain.cmake \
+            -DBUILD_TESTS=OFF \
+            -DBUILD_BENCH=OFF \
+            -DBUILD_GUI_TESTS=OFF
+          cmake --build build -j$(nproc)
+
+      - name: Package Windows x64 ZIP
+        env:
+          TAG_NAME: ${{ inputs.tag || github.ref_name }}
+        run: |
+          VER="${TAG_NAME#v}"
+          STAGE="dist/briskcoin-${VER}-win64"
+          cmake --install build --prefix "${STAGE}" --strip
+          cp COPYING README.md "${STAGE}/"
+          mkdir -p artifacts
+          (cd dist && zip -r "../artifacts/briskcoin-${VER}-win64.zip" "briskcoin-${VER}-win64")
+          ls -lh artifacts/
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: briskcoin-win64
+          path: artifacts/*.zip
+
+  build-linux64:
+    name: Build Linux x64 (Qt + Daemon)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            cmake curl make patch bison g++ pkgconf python3 xz-utils \
+            libxkbcommon-dev libxcb-icccm4-dev libxcb-image0-dev \
+            libxcb-keysyms1-dev libxcb-render-util0-dev libxcb-xinerama0-dev
+
+      - name: Cache depends
+        uses: actions/cache@v4
+        with:
+          path: |
+            depends/sources
+            depends/built
+            depends/x86_64-pc-linux-gnu
+          key: depends-linux64-${{ hashFiles('depends/**') }}
+          restore-keys: |
+            depends-linux64-
+
+      - name: Build depends (x86_64-pc-linux-gnu)
+        run: |
+          make -C depends HOST=x86_64-pc-linux-gnu -j$(nproc)
+
+      - name: Configure & Build Briskcoin Core (Linux x64)
+        run: |
+          cmake -B build \
+            --toolchain depends/x86_64-pc-linux-gnu/toolchain.cmake \
+            -DBUILD_TESTS=OFF \
+            -DBUILD_BENCH=OFF \
+            -DBUILD_GUI_TESTS=OFF
+          cmake --build build -j$(nproc)
+
+      - name: Package Linux x64 tar.gz
+        env:
+          TAG_NAME: ${{ inputs.tag || github.ref_name }}
+        run: |
+          VER="${TAG_NAME#v}"
+          STAGE="dist/briskcoin-${VER}-x86_64-linux-gnu"
+          cmake --install build --prefix "${STAGE}" --strip
+          cp COPYING README.md "${STAGE}/"
+          mkdir -p artifacts
+          tar -C dist -czf "artifacts/briskcoin-${VER}-x86_64-linux-gnu.tar.gz" "briskcoin-${VER}-x86_64-linux-gnu"
+          ls -lh artifacts/
+
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: briskcoin-linux64
+          path: artifacts/*.tar.gz
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-win64, build-linux64]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-files
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS
+        run: |
+          cd release-files
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create / Update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: Briskcoin Core ${{ inputs.tag || github.ref_name }}
+          generate_release_notes: true
+          body: |
+            ## Briskcoin Core ${{ inputs.tag || github.ref_name }} (Community Revival)
+
+            Built directly from open-source **Briskcoin Core** (`BKC 2.0 merged with BTC 28.0`) via GitHub Actions.
+
+            ### Highlights
+            - Updated About dialog links to the new Briskcoin Community website & GitHub repository
+            - Updated copyright to 2023–2026
+            - Verified SHA-256 checksums included in `SHA256SUMS.txt`
+
+            ### Links
+            - Website: https://adamox88.github.io/briskcoin-website/
+            - Explorer: https://adamox88.github.io/briskcoin-website/explorer.html
+            - Offline Komodo Wallet Recovery Tool: https://adamox88.github.io/briskcoin-website/recovery.html
+            - Community Discord: https://discord.gg/5gGCsPdYyQ
+          files: release-files/*
