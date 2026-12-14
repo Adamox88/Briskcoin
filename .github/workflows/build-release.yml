@@ -165,8 +165,9 @@ jobs:
             Built directly from open-source **Briskcoin Core** (`BKC 2.0 merged with BTC 28.0`) via GitHub Actions.
 
             ### Highlights
-            - Updated About dialog links to the new Briskcoin Community website & GitHub repository
-            - Updated copyright to 2023–2026
+            - Built-in Community Seed Node (`6ggdsr5s.free.tryportwarp.cc:12289`) for automatic zero-config mainnet syncing
+            - Removed legacy offline `briskcoin.org` DNS seed queries
+            - Updated About dialog links to the new Briskcoin Community website & GitHub repository (2023–2026)
             - Verified SHA-256 checksums included in `SHA256SUMS.txt`
 
             ### Links

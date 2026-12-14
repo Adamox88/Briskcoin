@@ -1,4 +1,4 @@
-Briskcoin Core — Community Revival (v2.0.1)
+Briskcoin Core — Community Revival (v2.0.2)
 ===========================================
 
 For the official website, blockchain explorer, mining pool guide, and offline Komodo Wallet recovery tool, see:

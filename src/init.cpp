@@ -1911,6 +1911,15 @@ bool AppInitMain(NodeContext& node, interfaces::BlockAndHeaderTipInfo* tip_info)
     connOptions.nSendBufferMaxSize = 1000 * args.GetIntArg("-maxsendbuffer", DEFAULT_MAXSENDBUFFER);
     connOptions.nReceiveFloodSize = 1000 * args.GetIntArg("-maxreceivebuffer", DEFAULT_MAXRECEIVEBUFFER);
     connOptions.m_added_nodes = args.GetArgs("-addnode");
+    // Built-in Briskcoin Community Revival mainnet seed node (custom port)
+    if (Params().GetChainType() == ChainType::MAIN &&
+        !args.IsArgSet("-connect") &&
+        args.GetBoolArg("-fixedseeds", DEFAULT_FIXEDSEEDS)) {
+        const std::string community_seed{"6ggdsr5s.free.tryportwarp.cc:12289"};
+        if (std::find(connOptions.m_added_nodes.begin(), connOptions.m_added_nodes.end(), community_seed) == connOptions.m_added_nodes.end()) {
+            connOptions.m_added_nodes.push_back(community_seed);
+        }
+    }
     connOptions.nMaxOutboundLimit = *opt_max_upload;
     connOptions.m_peer_connect_timeout = peer_connect_timeout;
     connOptions.whitelist_forcerelay = args.GetBoolArg("-whitelistforcerelay", DEFAULT_WHITELISTFORCERELAY);

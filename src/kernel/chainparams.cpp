@@ -145,11 +145,12 @@ public:
         // This is fine at runtime as we'll fall back to using them as an addrfetch if they don't support the
         // service bits we want, but we should get them updated to support all service bits wanted by any
         // release ASAP to avoid it where possible.
-        vSeeds.emplace_back("seed01.briskcoin.org"); // Pieter Wuille, only supports x1, x5, x9, and xd
-        vSeeds.emplace_back("seed02.briskcoin.org"); // Matt Corallo, only supports x9
-        vSeeds.emplace_back("seed03.briskcoin.org"); // Luke Dashjr
-        vSeeds.emplace_back("seed04.briskcoin.org"); // Jonas Schnelli, only supports x1, x5, x9, and xd
-        vSeeds.emplace_back("seed05.briskcoin.org"); // Peter Todd, only supports x1, x5, x9, and xd
+        // Legacy briskcoin.org DNS seeds are offline; active community seed is configured automatically at startup.
+        // vSeeds.emplace_back("seed01.briskcoin.org");
+        // vSeeds.emplace_back("seed02.briskcoin.org");
+        // vSeeds.emplace_back("seed03.briskcoin.org");
+        // vSeeds.emplace_back("seed04.briskcoin.org");
+        // vSeeds.emplace_back("seed05.briskcoin.org");
         //vSeeds.emplace_back("seed.briskcoin.sprovoost.nl."); // Sjors Provoost
         //vSeeds.emplace_back("dnsseed.emzy.de."); // Stephan Oeste
         //vSeeds.emplace_back("seed.briskcoin.wiz.biz."); // Jason Maurice
